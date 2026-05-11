@@ -9,14 +9,8 @@ from .base_mode import BaseMode
 from algorithms.base import Algorithm
 from graph.graph_scene import GraphScene
 
-
 class GraphicalMode(BaseMode):
-    """
-    Графічний режим: користувач малює граф, виконує алгоритм,
-    потім обирає пару вузлів — між ними відображається найкоротший шлях
-    червоним кольором.
-    """
-
+    
     def __init__(self, parent=None):
         super().__init__(parent)
 
@@ -26,12 +20,9 @@ class GraphicalMode(BaseMode):
 
         self._init_ui()
 
-    # ---- Побудова інтерфейсу ----
-
     def _init_ui(self):
         layout = QVBoxLayout(self)
 
-        # Тулбар
         toolbar_layout = QHBoxLayout()
 
         btn_move = QPushButton("Перемістити")
@@ -61,14 +52,13 @@ class GraphicalMode(BaseMode):
 
         layout.addLayout(toolbar_layout)
 
-        # Сцена та вигляд
         self.scene = GraphScene(self)
         self.scene.setSceneRect(0, 0, 2000, 2000)
 
         self._view = QGraphicsView(self.scene)
+        self._view.setViewportUpdateMode(QGraphicsView.FullViewportUpdate)
         layout.addWidget(self._view, stretch=3)
 
-        # Панель вибору шляху (прихована до виконання алгоритму)
         self._path_group = QGroupBox("Перегляд найкоротшого шляху")
         path_layout = QHBoxLayout()
 
@@ -91,8 +81,6 @@ class GraphicalMode(BaseMode):
         self._path_group.setVisible(False)
         layout.addWidget(self._path_group)
 
-    # ---- Режими графічного редактору ----
-
     def _set_mode(self, mode: str):
         self.scene.mode = mode
         self.scene.temp_node_for_edge = None
@@ -109,13 +97,11 @@ class GraphicalMode(BaseMode):
         self._clear_graph_state()
 
     def _clear_graph_state(self):
-        """Скидає стан алгоритму (без очищення графу)."""
+        
         self._path_group.setVisible(False)
         self._dist = None
         self._next_node = None
         self._algorithm = None
-
-    # ---- Реалізація абстрактних методів BaseMode ----
 
     def get_input_matrix(self) -> list[list[float]] | None:
         matrix = self.scene.get_adjacency_matrix()
@@ -134,7 +120,6 @@ class GraphicalMode(BaseMode):
         self._next_node = next_node
         self._algorithm = algorithm
 
-        # Заповнюємо ComboBox-и номерами вузлів
         n = len(dist)
         self._combo_from.blockSignals(True)
         self._combo_to.blockSignals(True)
@@ -142,8 +127,8 @@ class GraphicalMode(BaseMode):
         self._combo_from.clear()
         self._combo_to.clear()
         for i in range(n):
-            self._combo_from.addItem(str(i))
-            self._combo_to.addItem(str(i))
+            self._combo_from.addItem(str(i + 1))
+            self._combo_to.addItem(str(i + 1))
 
         if n >= 2:
             self._combo_to.setCurrentIndex(1)
@@ -153,8 +138,6 @@ class GraphicalMode(BaseMode):
 
         self._path_group.setVisible(True)
         self._on_path_selection_changed()
-
-    # ---- Вибір пари вузлів для відображення шляху ----
 
     def _on_path_selection_changed(self):
         if self._dist is None or self._next_node is None or self._algorithm is None:
@@ -176,9 +159,9 @@ class GraphicalMode(BaseMode):
 
         if not path or math.isinf(distance):
             self.scene.clear_highlight()
-            self._lbl_path_info.setText(f"Шляху від {from_idx} до {to_idx} не існує")
+            self._lbl_path_info.setText(f"Шляху від {from_idx + 1} до {to_idx + 1} не існує")
         else:
             self.scene.highlight_path(path)
-            path_str = " → ".join(str(v) for v in path)
+            path_str = " → ".join(str(v + 1) for v in path)
             dist_str = str(int(distance)) if distance == int(distance) else str(distance)
             self._lbl_path_info.setText(f"Шлях: {path_str}  |  Довжина: {dist_str}")

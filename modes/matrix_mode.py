@@ -10,23 +10,15 @@ from PyQt5.QtCore import Qt
 from .base_mode import BaseMode
 from algorithms.base import Algorithm
 
-
 class MatrixMode(BaseMode):
-    """
-    Матричний режим: користувач вводить матрицю ваг,
-    виконує алгоритм і отримує результуючу матрицю найкоротших відстаней.
-    """
-
+    
     def __init__(self, parent=None):
         super().__init__(parent)
         self._init_ui()
 
-    # ---- Побудова інтерфейсу ----
-
     def _init_ui(self):
         layout = QVBoxLayout(self)
 
-        # --- Панель керування кількістю вершин ---
         control_layout = QHBoxLayout()
 
         self._lbl_size = QLabel("Кількість вершин (V):")
@@ -41,7 +33,6 @@ class MatrixMode(BaseMode):
 
         layout.addLayout(control_layout)
 
-        # --- Таблиця введення ---
         input_group = QGroupBox("Вхідна матриця (залиште порожнім для ∞)")
         input_layout = QVBoxLayout()
         self._table_input = QTableWidget()
@@ -49,7 +40,6 @@ class MatrixMode(BaseMode):
         input_group.setLayout(input_layout)
         layout.addWidget(input_group, stretch=1)
 
-        # --- Таблиця результатів ---
         output_group = QGroupBox("Результат (Матриця найкоротших шляхів)")
         output_layout = QVBoxLayout()
         self._table_output = QTableWidget()
@@ -58,13 +48,10 @@ class MatrixMode(BaseMode):
         output_group.setLayout(output_layout)
         layout.addWidget(output_group, stretch=1)
 
-        # Ініціалізація таблиць
         self._update_table_size()
 
-    # ---- Управління розміром таблиць ----
-
     def _update_table_size(self):
-        """Оновлює розміри обох таблиць при зміні кількості вершин."""
+        
         size = self._spin_size.value()
 
         for table in [self._table_input, self._table_output]:
@@ -77,19 +64,19 @@ class MatrixMode(BaseMode):
             table.setHorizontalHeaderLabels(labels)
             table.setVerticalHeaderLabels(labels)
 
-        # Заповнюємо вхідну таблицю (нулі на діагоналі)
         for i in range(size):
             for j in range(size):
                 if i == j:
                     item = QTableWidgetItem("0")
                     item.setFlags(item.flags() & ~Qt.ItemIsEditable)
                     item.setBackground(Qt.lightGray)
+                    self._table_input.setItem(i, j, item)
                 else:
-                    item = QTableWidgetItem("")
-                self._table_input.setItem(i, j, item)
-                self._table_output.setItem(i, j, QTableWidgetItem(""))
-
-    # ---- Реалізація абстрактних методів BaseMode ----
+                    if self._table_input.item(i, j) is None:
+                        self._table_input.setItem(i, j, QTableWidgetItem(""))
+                
+                if self._table_output.item(i, j) is None:
+                    self._table_output.setItem(i, j, QTableWidgetItem(""))
 
     def get_input_matrix(self) -> list[list[float]] | None:
         size = self._spin_size.value()
@@ -115,6 +102,13 @@ class MatrixMode(BaseMode):
                                 self, "Помилка",
                                 f"Від'ємна вага в комірці ({i + 1}, {j + 1}).\n"
                                 "Від'ємні ваги не допускаються.",
+                            )
+                            return None
+                        if val > 1000:
+                            QMessageBox.warning(
+                                self, "Помилка",
+                                f"Занадто велика вага в комірці ({i + 1}, {j + 1}).\n"
+                                "Максимальне значення: 1000.",
                             )
                             return None
                         row.append(val)
@@ -153,22 +147,12 @@ class MatrixMode(BaseMode):
                     text = str(int(val)) if val == int(val) else str(val)
                 self._table_output.setItem(i, j, QTableWidgetItem(text))
 
-    # ---- Доступ до таблиці результатів (для експорту) ----
-
     def get_output_table(self) -> QTableWidget:
-        """Повертає таблицю результатів для експорту."""
+        
         return self._table_output
 
-    # ---- Завантаження матриці ззовні ----
-
     def load_matrix(self, matrix: list[list[float]]):
-        """
-        Заповнює таблицю введення з переданої матриці суміжності.
-        Використовується при переході з графічного режиму.
-
-        Аргументи:
-            matrix: матриця суміжності N×N.
-        """
+        
         n = len(matrix)
         self._spin_size.setValue(n)
         self._update_table_size()
@@ -186,4 +170,3 @@ class MatrixMode(BaseMode):
                     text = str(int(val)) if val == int(val) else str(val)
                     item = QTableWidgetItem(text)
                 self._table_input.setItem(i, j, item)
-

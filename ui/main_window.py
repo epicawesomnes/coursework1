@@ -7,16 +7,13 @@ from algorithms import FloydWarshall, Dantzig
 from modes import GraphicalMode, MatrixMode
 from export import FileExporter
 
-
 class MainWindow(QMainWindow):
-    """Головне вікно програми з двома режимами роботи."""
-
+    
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Пошук найкоротших шляхів — Флойд-Воршелл та Данциг")
         self.setGeometry(100, 100, 1200, 700)
 
-        # Екземпляри алгоритмів
         self._floyd = FloydWarshall()
         self._dantzig = Dantzig()
 
@@ -27,7 +24,6 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central_widget)
         main_layout = QVBoxLayout(central_widget)
 
-        # ---- Вкладки режимів ----
         self._tabs = QTabWidget()
 
         self._graphical_mode = GraphicalMode()
@@ -38,7 +34,6 @@ class MainWindow(QMainWindow):
 
         main_layout.addWidget(self._tabs, stretch=3)
 
-        # ---- Панель кнопок ----
         buttons_group = QGroupBox("Дії")
         buttons_layout = QHBoxLayout()
 
@@ -63,20 +58,15 @@ class MainWindow(QMainWindow):
         buttons_group.setLayout(buttons_layout)
         main_layout.addWidget(buttons_group)
 
-        # Оновлюємо текст кнопки при зміні вкладки
         self._tabs.currentChanged.connect(self._update_transfer_button_text)
         self._update_transfer_button_text()
 
-    # ---- Визначення активного режиму ----
-
     def _get_active_mode(self):
-        """Повертає активний режим (вкладку)."""
+        
         return self._tabs.currentWidget()
 
-    # ---- Виконання алгоритмів ----
-
     def _run_algorithm(self, algorithm, name: str):
-        """Запускає заданий алгоритм на активному режимі."""
+        
         mode = self._get_active_mode()
         matrix = mode.get_input_matrix()
         if matrix is None:
@@ -92,10 +82,8 @@ class MainWindow(QMainWindow):
     def _run_dantzig(self):
         self._run_algorithm(self._dantzig, "Данцига")
 
-    # ---- Експорт результатів ----
-
     def _export_results(self):
-        """Експортує результати з матричного режиму у файл."""
+        
         mode = self._get_active_mode()
 
         if isinstance(mode, MatrixMode):
@@ -120,19 +108,20 @@ class MainWindow(QMainWindow):
                     row.append(item.text().strip() if item else "")
                 matrix_to_export.append(row)
 
-            FileExporter.export_to_markdown(matrix_to_export)
-            QMessageBox.information(self, "Успіх",
-                                    "Результат успішно виведено до файлу 'table.md'.")
+            try:
+                FileExporter.export_to_markdown(matrix_to_export)
+                QMessageBox.information(self, "Успіх",
+                                        "Результат успішно виведено до файлу 'table.md'.")
+            except Exception as e:
+                QMessageBox.critical(self, "Помилка", f"Не вдалося зберегти файл:\n{e}")
 
         elif isinstance(mode, GraphicalMode):
             QMessageBox.information(self, "Інформація",
                                     "У графічному режимі результат відображається візуально на графі.\n"
                                     "Для експорту у файл перейдіть у матричний режим.")
 
-    # ---- Перенос між режимами ----
-
     def _update_transfer_button_text(self):
-        """Оновлює текст кнопки переносу залежно від активної вкладки."""
+        
         mode = self._get_active_mode()
         if isinstance(mode, GraphicalMode):
             self._btn_transfer.setText("Перенести у матрицю →")
@@ -140,11 +129,11 @@ class MainWindow(QMainWindow):
             self._btn_transfer.setText("← Перенести у граф")
 
     def _transfer_between_modes(self):
-        """Переносить дані між режимами."""
+        
         mode = self._get_active_mode()
 
         if isinstance(mode, GraphicalMode):
-            # Графічний → Матричний: зчитуємо матрицю з графу і заповнюємо таблицю
+                                                                                  
             matrix = mode.scene.get_adjacency_matrix()
             if matrix is None:
                 QMessageBox.warning(self, "Помилка",
@@ -158,7 +147,7 @@ class MainWindow(QMainWindow):
                                     f"Граф перенесено у матрицю ({n}×{n}).")
 
         elif isinstance(mode, MatrixMode):
-            # Матричний → Графічний: зчитуємо матрицю з таблиці і будуємо граф
+                                                                              
             matrix = mode.get_input_matrix()
             if matrix is None:
                 return
@@ -169,4 +158,3 @@ class MainWindow(QMainWindow):
             n = len(matrix)
             QMessageBox.information(self, "Успіх",
                                     f"Матрицю перенесено у граф ({n} вершин).")
-

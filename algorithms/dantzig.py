@@ -1,24 +1,19 @@
 from .base import Algorithm
 
-
 class Dantzig(Algorithm):
-    """Алгоритм Данцига для пошуку найкоротших шляхів (інкрементальне нарощування графа)."""
-
+    
     def execute(self, matrix: list[list[float]]) -> tuple[list[list[float]], list[list[int | None]]]:
         V = len(matrix)
 
-        # Ініціалізація матриці відстаней нескінченностями
         dist = [[float('inf')] * V for _ in range(V)]
         dist[0][0] = 0.0
 
-        # Ініціалізація матриці next_node
         next_node: list[list[int | None]] = [[None] * V for _ in range(V)]
 
-        # Алгоритм Данцига (інкрементальне нарощування графа)
         for k in range(1, V):
-            # Фаза 1: Знаходимо найкоротші шляхи між існуючими вершинами та новою k
+                                                                                   
             for i in range(k):
-                # Від існуючих вершин до нової k
+                                                
                 min_to_k = matrix[i][k]
                 best_next_to_k = k if matrix[i][k] != float('inf') else None
 
@@ -31,7 +26,6 @@ class Dantzig(Algorithm):
                 dist[i][k] = min_to_k
                 next_node[i][k] = best_next_to_k
 
-                # Від нової k до існуючих вершин
                 min_from_k = matrix[k][i]
                 best_next_from_k = i if matrix[k][i] != float('inf') else None
 
@@ -46,7 +40,6 @@ class Dantzig(Algorithm):
 
             dist[k][k] = 0.0
 
-            # Фаза 2: Оновлюємо шляхи між існуючими вершинами через нову k
             for i in range(k):
                 for j in range(k):
                     if dist[i][k] + dist[k][j] < dist[i][j]:
