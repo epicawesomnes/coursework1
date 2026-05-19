@@ -15,7 +15,6 @@ class Node(QGraphicsItem):
         self.setZValue(1)                     
 
     def add_edge(self, edge):
-        
         self.edges.append(edge)
 
     def boundingRect(self) -> QRectF:

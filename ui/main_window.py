@@ -1,6 +1,8 @@
+import math
+
 from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
-    QPushButton, QTabWidget, QGroupBox, QMessageBox,
+    QPushButton, QTabWidget, QGroupBox, QMessageBox, QFileDialog,
 )
 
 from algorithms import FloydWarshall, Dantzig
@@ -49,11 +51,15 @@ class MainWindow(QMainWindow):
         btn_export = QPushButton("Експортувати результат у файл")
         btn_export.clicked.connect(self._export_results)
 
+        btn_import = QPushButton("Імпорт матриці з .md")
+        btn_import.clicked.connect(self._import_matrix_from_md)
+
         buttons_layout.addWidget(btn_floyd)
         buttons_layout.addWidget(btn_dantzig)
         buttons_layout.addStretch()
         buttons_layout.addWidget(self._btn_transfer)
         buttons_layout.addStretch()
+        buttons_layout.addWidget(btn_import)
         buttons_layout.addWidget(btn_export)
         buttons_group.setLayout(buttons_layout)
         main_layout.addWidget(buttons_group)
@@ -158,3 +164,125 @@ class MainWindow(QMainWindow):
             n = len(matrix)
             QMessageBox.information(self, "Успіх",
                                     f"Матрицю перенесено у граф ({n} вершин).")
+
+    def _import_matrix_from_md(self):
+        """Імпорт початкової матриці ваг з .md файлу.
+
+        Формат файлу:
+          - перший рядок: розмірність матриці (ціле число, 2..20)
+          - наступні N рядків: елементи рядка матриці, розділені пробілами
+            (порожнє або 'inf' → ∞, числа 0..1000)
+        """
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Імпорт матриці з файлу", "",
+            "Markdown файли (*.md);;Усі файли (*)",
+        )
+        if not path:
+            return
+
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                lines = [line.strip() for line in f.readlines()]
+        except Exception as e:
+            QMessageBox.critical(self, "Помилка", f"Не вдалося прочитати файл:\n{e}")
+            return
+
+        # --- Видалити порожні рядки ---
+        lines = [l for l in lines if l]
+
+        if not lines:
+            QMessageBox.warning(self, "Помилка", "Файл порожній.")
+            return
+
+        # --- Розмірність ---
+        try:
+            n = int(lines[0])
+        except ValueError:
+            QMessageBox.warning(
+                self, "Помилка",
+                f"Перший рядок файлу має містити розмірність матриці (ціле число).\n"
+                f"Отримано: '{lines[0]}'",
+            )
+            return
+
+        if n < 2 or n > 20:
+            QMessageBox.warning(
+                self, "Помилка",
+                f"Розмірність матриці має бути від 2 до 20.\nОтримано: {n}",
+            )
+            return
+
+        # --- Перевірка кількості рядків ---
+        data_lines = lines[1:]
+        if len(data_lines) != n:
+            QMessageBox.warning(
+                self, "Помилка",
+                f"Очікується {n} рядків матриці, але знайдено {len(data_lines)}.\n"
+                f"Перевірте формат файлу.",
+            )
+            return
+
+        # --- Парсинг матриці ---
+        matrix: list[list[float]] = []
+        for idx, line in enumerate(data_lines):
+            tokens = line.split()
+            if len(tokens) != n:
+                QMessageBox.warning(
+                    self, "Помилка",
+                    f"Рядок {idx + 1} матриці містить {len(tokens)} елементів, "
+                    f"а очікується {n}.\nРядок: '{line}'",
+                )
+                return
+
+            row: list[float] = []
+            for col_idx, token in enumerate(tokens):
+                if token.lower() in ("inf", "∞"):
+                    row.append(math.inf)
+                    continue
+                try:
+                    val = float(token)
+                except ValueError:
+                    QMessageBox.warning(
+                        self, "Помилка",
+                        f"Некоректне значення '{token}' у комірці "
+                        f"({idx + 1}, {col_idx + 1}).\n"
+                        f"Допустимі: числа, 'inf' або '∞'.",
+                    )
+                    return
+
+                if val < 0:
+                    QMessageBox.warning(
+                        self, "Помилка",
+                        f"Від'ємна вага ({val}) у комірці ({idx + 1}, {col_idx + 1}).\n"
+                        f"Від'ємні ваги не допускаються.",
+                    )
+                    return
+
+                if not math.isinf(val) and val > 1000:
+                    QMessageBox.warning(
+                        self, "Помилка",
+                        f"Занадто велика вага ({val}) у комірці ({idx + 1}, {col_idx + 1}).\n"
+                        f"Максимальне значення: 1000.",
+                    )
+                    return
+
+                row.append(val)
+            matrix.append(row)
+
+        # --- Перевірка діагоналі ---
+        for i in range(n):
+            if matrix[i][i] != 0:
+                QMessageBox.warning(
+                    self, "Помилка",
+                    f"Діагональний елемент ({i + 1}, {i + 1}) має бути 0, "
+                    f"але отримано {matrix[i][i]}.",
+                )
+                return
+
+        # --- Завантаження у матричний режим ---
+        self._matrix_mode.load_matrix(matrix)
+        self._tabs.setCurrentWidget(self._matrix_mode)
+        QMessageBox.information(
+            self, "Успіх",
+            f"Матрицю {n}×{n} успішно імпортовано з файлу.",
+        )
