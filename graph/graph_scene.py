@@ -41,7 +41,7 @@ class GraphScene(QGraphicsScene):
                 else:
                     if item != self.temp_node_for_edge:
                         weight, ok = QInputDialog.getDouble(
-                            None, "Вага ребра", "Введіть вагу:", 1.0, 0.0, 10000.0, 2
+                            None, "Вага ребра", "Введіть вагу:", 1.0, -1000.0, 1000.0, 2
                         )
                         if ok:
                             directed = (self.mode == "AddEdge")

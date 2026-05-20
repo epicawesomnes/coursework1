@@ -4,13 +4,15 @@ from PyQt5.QtWidgets import (
     QVBoxLayout, QHBoxLayout, QPushButton, QLabel,
     QComboBox, QGraphicsView, QGroupBox, QMessageBox,
 )
+from PyQt5.QtGui import QFont
 
 from .base_mode import BaseMode
-from algorithms.base import Algorithm
+from algorithms.base import Algorithm, AlgorithmResult
 from graph.graph_scene import GraphScene
 
+
 class GraphicalMode(BaseMode):
-    
+
     def __init__(self, parent=None):
         super().__init__(parent)
 
@@ -59,6 +61,28 @@ class GraphicalMode(BaseMode):
         self._view.setViewportUpdateMode(QGraphicsView.FullViewportUpdate)
         layout.addWidget(self._view, stretch=3)
 
+        # --- Панель статистики ---
+        self._stats_group = QGroupBox("Статистика виконання")
+        stats_layout = QHBoxLayout()
+
+        self._lbl_algo_name = QLabel()
+        self._lbl_complexity = QLabel()
+        self._lbl_exec_time = QLabel()
+        self._lbl_iterations = QLabel()
+        self._lbl_updates = QLabel()
+
+        for lbl in (
+            self._lbl_algo_name, self._lbl_complexity,
+            self._lbl_exec_time, self._lbl_iterations, self._lbl_updates,
+        ):
+            lbl.setFont(QFont("Segoe UI", 9))
+            stats_layout.addWidget(lbl)
+
+        self._stats_group.setLayout(stats_layout)
+        self._stats_group.setVisible(False)
+        layout.addWidget(self._stats_group)
+
+        # --- Перегляд шляху ---
         self._path_group = QGroupBox("Перегляд найкоротшого шляху")
         path_layout = QHBoxLayout()
 
@@ -97,8 +121,8 @@ class GraphicalMode(BaseMode):
         self._clear_graph_state()
 
     def _clear_graph_state(self):
-        
         self._path_group.setVisible(False)
+        self._stats_group.setVisible(False)
         self._dist = None
         self._next_node = None
         self._algorithm = None
@@ -110,17 +134,38 @@ class GraphicalMode(BaseMode):
             return None
         return matrix
 
-    def display_result(
-        self,
-        dist: list[list[float]],
-        next_node: list[list[int | None]],
-        algorithm: Algorithm,
-    ):
-        self._dist = dist
-        self._next_node = next_node
-        self._algorithm = algorithm
+    @staticmethod
+    def _format_time(seconds: float) -> str:
+        """Форматувати час виконання."""
+        if seconds < 0.001:
+            return f"{seconds * 1_000_000:.1f} мкс"
+        if seconds < 1.0:
+            return f"{seconds * 1_000:.2f} мс"
+        return f"{seconds:.4f} с"
 
-        n = len(dist)
+    def display_result(self, result: AlgorithmResult):
+        self._dist = result.dist
+        self._next_node = result.next_node
+        self._algorithm = type('_Alg', (), {
+            'reconstruct_path': staticmethod(Algorithm.reconstruct_path),
+        })()
+
+        # --- Статистика ---
+        self._lbl_algo_name.setText(f"Алгоритм: Метод {result.algorithm_name}")
+        self._lbl_complexity.setText(f"Складність: {result.time_complexity}")
+        self._lbl_exec_time.setText(
+            f"Час: {self._format_time(result.execution_time_sec)}"
+        )
+        self._lbl_iterations.setText(
+            f"Ітерацій: {result.iterations:,}".replace(",", " ")
+        )
+        self._lbl_updates.setText(
+            f"Оновлень: {result.updates:,}".replace(",", " ")
+        )
+        self._stats_group.setVisible(True)
+
+        # --- Комбобокси шляху ---
+        n = len(result.dist)
         self._combo_from.blockSignals(True)
         self._combo_to.blockSignals(True)
 
